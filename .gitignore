@@ -1,0 +1,30 @@
+# Everything is excluded by default, and only code is tracked. This way any new folder of data,
+# figures or results stays out of the repository without having to add it here.
+/*
+!/.gitignore
+!/README.md
+!/DoxoStrain.Rproj
+!/DoxoStrain_Phenotyping/
+!/DoxoStrain_GWAS/
+
+# Inside each project, only the project file and the scripts
+/DoxoStrain_Phenotyping/*
+!/DoxoStrain_Phenotyping/DoxoStrain_Phenotyping.Rproj
+!/DoxoStrain_Phenotyping/scripts/
+
+/DoxoStrain_GWAS/*
+!/DoxoStrain_GWAS/DoxoStrain_GWAS.Rproj
+!/DoxoStrain_GWAS/scripts/
+
+# RStudio
+.Rproj.user/
+.Rhistory
+.RData
+.Ruserdata
+.RDataTmp*
+
+# Operating system and Office leftovers
+.DS_Store
+Thumbs.db
+desktop.ini
+~$*
