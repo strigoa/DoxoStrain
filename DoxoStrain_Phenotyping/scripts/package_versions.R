@@ -8,7 +8,8 @@ pkgs <- unique(unlist(lapply(files, function(f) {
  txt    <- paste(readLines(f, warn = FALSE), collapse = " ")
  inside <- unlist(regmatches(txt, gregexpr("(?<=p_load\\()[^)]*", txt, perl = TRUE)))
  single <- unlist(regmatches(txt, gregexpr("(?<=library\\(|require\\()[^)]*", txt, perl = TRUE)))
- gsub("[\"' ]", "", unlist(strsplit(c(inside, single), ",")))
+ colons <- unlist(regmatches(txt, gregexpr("[A-Za-z][A-Za-z0-9.]*(?=::)", txt, perl = TRUE)))
+ c(gsub("[\"' ]", "", unlist(strsplit(c(inside, single), ","))), setdiff(colons, rownames(installed.packages(priority = "base"))))
 })))
 
 pkgs <- pkgs[nzchar(pkgs) & !grepl("[^A-Za-z0-9._]", pkgs)]

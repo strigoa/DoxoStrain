@@ -24,9 +24,25 @@ find_file <- function(pattern, dir = DIR_EXTERNAL) {
 PATH_GTF  <- find_file("^gencode\\..*\\.annotation\\.gtf(\\.gz)?$")
 mito_file <- find_file("MitoCarta")
 
-DOX_GENES <- c("Top2a", "Top2b", "Abcb1a", "Abcb1b", "Abcc1", "Abcc2", "Abcg2", "Slc22a16", "Ralbp1", "Cbr1", "Cbr3", "Akr1a1", "Akr1b3",
-               "Nqo1", "Por", "Xdh", "Nos1", "Nos2", "Nos3", "Cyba", "Ncf4", "Rac2", "Sod1", "Sod2", "Cat", "Gpx1", "Txnrd1", "Hmox1",
-               "Trp53", "Cdkn1a", "Rarg", "Slc28a3", "Ugt1a6a")
+# Literature-derived gene set: human symbols from a published list, mapped to mouse orthologs
+if (!requireNamespace("babelgene", quietly = TRUE)) install.packages("babelgene")
+PATH_AIC  <- find_file("^AIC_genes.*\\.(xlsx|xls)$")
+SET_LABEL <- "Anthracycline cardiotoxicity (Fonoudi 2024)"
+NOT_SIG   <- "P-value not|not significant|Did not replicate|data not sufficent"
+
+aic <- as.data.table(read_excel(PATH_AIC, sheet = 1))
+setnames(aic, make.names(names(aic)))
+AIC_TABLE <- aic[!grepl(NOT_SIG, Selected.for.KO, ignore.case = TRUE), Gene]
+AIC_TABLE <- unique(toupper(trimws(unlist(strsplit(gsub("\\(([^)]*)\\)", ",\\1", AIC_TABLE), ",")))))
+AIC_TABLE <- AIC_TABLE[grepl("^[A-Z][A-Z0-9-]+$", AIC_TABLE)]
+AIC_EXTRA <- c("GSTM1", "CBR1", "ERBB2")  # added by the authors on mechanistic grounds, not from a significant association
+AIC_HUMAN <- union(AIC_TABLE, AIC_EXTRA)
+
+orth <- as.data.table(babelgene::orthologs(genes = AIC_HUMAN, species = "mouse", human = TRUE))[, .(human = human_symbol, mouse = symbol)]
+AIC_MAP <- unique(rbind(orth, data.table(human = setdiff(AIC_HUMAN, orth$human))[
+  , .(human, mouse = paste0(substr(human, 1, 1), tolower(substring(human, 2))))]))
+AIC_MAP[, origin := fifelse(human %in% AIC_TABLE, "Significant variant", "Added by the authors")]
+DOX_GENES <- sort(unique(AIC_MAP$mouse))
 
 ph   <- as.data.table(readRDS(file.path(DIR_PROCESSED, "phenotype_aligned.rds")))
 geno <- as.data.table(readRDS(file.path(DIR_PROCESSED, "genotype_filtered.rds")))
@@ -69,8 +85,8 @@ mito_all  <- as.data.table(read_excel(mito_file, sheet = grep("^A ", sheets, val
 mito_path <- as.data.table(read_excel(mito_file, sheet = grep("^C ", sheets, value = TRUE)[1]))
 sets <- c(list(`MitoCarta3.0 (all)` = unique(mito_all$Symbol)),
           setNames(lapply(strsplit(mito_path$Genes, ",\\s*"), unique), paste0("MitoPathway: ", mito_path$MitoPathway)),
-          list(`Doxorubicin pathway (curated)` = DOX_GENES))
-source_of <- c("MitoCarta", rep("MitoCarta pathways", nrow(mito_path)), "Doxorubicin")
+          setNames(list(DOX_GENES), SET_LABEL))
+source_of <- c("MitoCarta", rep("MitoCarta pathways", nrow(mito_path)), "Anthracycline cardiotoxicity")
 if (INCLUDE_HALLMARK) {
   pacman::p_load(msigdbr)
   h <- as.data.table(msigdbr(species = "Mus musculus", category = "H"))
@@ -139,9 +155,19 @@ top_genes <- rbindlist(lapply(res[perm_p < 0.05, unique(gene_set)], function(s) 
 
 write.xlsx(list(Enrichment = res, Genes_in_Nominal_Sets = top_genes,
                 Set_Sizes = data.table(gene_set = names(set_idx), source = source_of, n_genes_tested = lengths(set_idx)),
-                Doxorubicin_Set = data.table(gene = DOX_GENES, tested = DOX_GENES %in% genes$gene_name),
-                Parameters = data.table(Parameter = c("Permutations", "Permutation scheme", "Gene score", "Set statistic", "Gene universe", "Min set size", "SNP-to-gene window", "MitoCarta file"),
+                AIC_Gene_Set = AIC_MAP[order(human)][, on_array := mouse %in% genes$gene_name][],
+                Parameters = data.table(Parameter = c("Permutations", "Permutation scheme", "Gene score", "Set statistic", "Gene universe", "Min set size", "SNP-to-gene window", "MitoCarta file", "AIC gene list", "AIC genes from the table", "AIC genes added by the authors", "AIC genes on array"),
                                         Value = c(N_PERM, "Within strain x father families", "Simes over SNPs within +/-10 kb (fast Cox score test)",
                                                   "Mean gene z in set minus genome-wide mean z (competitive)", sprintf("%d protein-coding genes with array SNPs", nrow(genes)),
-                                                  MIN_SET_SIZE, sprintf("gene body +/- %d bp", FLANK), basename(mito_file)))),
+                                                  MIN_SET_SIZE, sprintf("gene body +/- %d bp", FLANK), basename(mito_file), basename(PATH_AIC), length(AIC_TABLE),
+                                                  length(setdiff(AIC_EXTRA, AIC_TABLE)), sum(AIC_MAP$mouse %in% genes$gene_name)))),
            file.path(DIR_RESULTS, "Gene_Set_Enrichment_Survival.xlsx"), overwrite = TRUE)
+
+# Table A4 ----
+fmt_p <- function(p) fifelse(p < 0.001, formatC(p, format = "e", digits = 1), formatC(p, format = "f", digits = 3))
+TEST_LAB <- c(p_global = "Global", p_int = "Interaction", p_c57 = "F2mC57", p_cd1 = "F2mCD1")
+ta4 <- rbind(res[source != "MitoCarta pathways"], head(res[source == "MitoCarta pathways"][order(perm_p)], 10))
+write.xlsx(ta4[order(perm_p), .(`Gene set` = gene_set, Source = source, Genes = n_genes_tested, Test = TEST_LAB[test],
+                                `Mean z difference` = formatC(mean_z_minus_genome, format = "f", digits = 3),
+                                `Permutation p` = fmt_p(perm_p), FDR = formatC(fdr, format = "f", digits = 3))],
+           file.path(DIR_RESULTS, "Table_Gene_Set_Enrichment.xlsx"), overwrite = TRUE)

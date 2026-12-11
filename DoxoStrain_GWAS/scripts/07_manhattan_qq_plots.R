@@ -130,6 +130,7 @@ cells <- rbindlist(lapply(rownames(Gl), function(s)
   data.table(probeset_id = s, genotype = Gl[s, ], subline = as.character(ph$strain), status = ph$status)[
     , .(n = .N, deaths = sum(status)), by = .(probeset_id, subline, genotype)][order(subline, genotype)]))
 
+failed <- gwas[model_status != "ok", .(probeset_id, model_status)]
 write.xlsx(list(Inflation_Summary = summary_tab, Thresholds = thresholds, Suggestive_SNPs = top_snps,
                 Proportional_Hazards = zph, Genotype_Cells = cells, Failed_Fits = failed),
            file.path(DIR_RESULTS, "GWAS_Inflation_TopSNPs.xlsx"), overwrite = TRUE)

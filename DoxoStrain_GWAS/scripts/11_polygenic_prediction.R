@@ -91,3 +91,14 @@ data.table(background = c("F2mC57", "F2mCD1")[l + 1], n = length(i), h2 = o$h2, 
 
 write.xlsx(list(CV_Summary = summary_cv, CV_All_Runs = cv, h2_by_GRM = h2_grm, Genetic_Correlation = rg, rho_Profile = prof, h2_by_Background = h2_lines),
            file.path(DIR_RESULTS, "Polygenic_Prediction_Survival.xlsx"), overwrite = TRUE)
+# Table 4 ----
+fmt_p  <- function(p) fifelse(p < 0.001, formatC(p, format = "e", digits = 1), formatC(p, format = "f", digits = 3))
+num2   <- function(x) formatC(x, format = "f", digits = 2)
+t4 <- copy(summary_cv)[, ord := fifelse(grepl("^Random", scheme), 1L, 2L)][order(grm, ord)]
+write.xlsx(t4[, .(GRM = grm, Scheme = sub(" \\(median.*", "", scheme),
+                  `HR per SD` = sprintf("%s (%s - %s)", num2(HR_per_SD), num2(HR_low), num2(HR_high)),
+                  p = fmt_p(p_value),
+                  `C-index` = formatC(C_index, format = "f", digits = 3),
+                  `C-index F2mC57` = formatC(C_index_F2mC57, format = "f", digits = 3),
+                  `C-index F2mCD1` = formatC(C_index_F2mCD1, format = "f", digits = 3))],
+           file.path(DIR_RESULTS, "Table_Polygenic_Prediction.xlsx"), overwrite = TRUE)

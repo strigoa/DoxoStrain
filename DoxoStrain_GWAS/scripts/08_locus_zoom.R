@@ -25,7 +25,7 @@ pos  <- as.data.table(read_excel(PATH_POSITIONS, sheet = "Positions"))[, .(
   bp  = as.numeric(Start))][chr %in% 1:19 & !is.na(bp)]
 
 dt   <- merge(gwas[model_status == "ok"], unique(pos, by = "probeset_id"), by = "probeset_id")
-lead <- dt[which.min(p_int)]
+lead <- dt[order(p_int, chr, bp)][1]
 reg  <- dt[chr == lead$chr & abs(bp - lead$bp) <= WINDOW_MB * 1e6][order(bp)]
 
 G  <- as.matrix(geno[match(reg$probeset_id, probeset_id), -1])

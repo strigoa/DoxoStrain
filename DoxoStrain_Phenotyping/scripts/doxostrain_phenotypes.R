@@ -4,7 +4,7 @@
 if (!require("pacman")) install.packages("pacman")
 pacman::p_load(readxl, tidyverse, cowplot, car, emmeans, ARTool, ggpubr, ggdist, EnvStats, sdamr, openxlsx, officer, here)
 
-mode <- "carrier"  # "full", "F2joined", "snparray" or "carrier"
+mode <- "full"  # "full", "F2joined", "snparray" or "carrier"
 
 DIR_ROOT      <- dirname(here())
 DIR_GWAS      <- file.path(DIR_ROOT, "DoxoStrain_GWAS")
@@ -23,7 +23,7 @@ PATH_DATA <- find_root_file("^Dox.*Data_tidy\\.xlsx$")
 # Config ----
 config <- list(
  fig_path = here(c(full = "figures", F2joined = "figures/F2joined", snparray = "figures/snparray", carrier = "figures/carrier")[[mode]]),
- carrier_file = file.path(DIR_GWAS, "results", "top_locus_carrier.xlsx"), excluded_animals = "GJI21", include_w15 = FALSE,
+ carrier_file = file.path(DIR_GWAS, "results", "top_locus_carrier.xlsx"), excluded_animals = "GJI21", include_w15 = FALSE, max_set = 10,
  covariate = list(pattern = "^delta_(weight_dose|body_weight)_", var = "weight_dose_1"),
  dpi = 300, fig_height = 3, fig_width = 5,
  palettes = list(
@@ -332,12 +332,16 @@ make_ds <- function(df, f1, f2, f1_lv, f2_lv, pal, suffix, f_labels = c("strain"
  list(df = prep(df, f1, f2, f1_lv, f2_lv), pairs = planned_pairs(f1_lv, f2_lv), pal = pal, suffix = suffix,
       f_labels = f_labels, merge_check = merge_check)
 
-pure_ds <- make_ds(my_data, "strain", "group", c("C57", "CD1"), c("CTRL", "DOX"), config$palettes$pure, "C57_CD1")
+# Figures and statistics use the study cohort (F2 batches 1 to max_set); the exported tables keep every animal.
+in_cohort <- function(d) { s <- suppressWarnings(as.numeric(as.character(d$set)))
+filter(d, !strain %in% c("F2mC57", "F2mCD1") | (!is.na(s) & s <= config$max_set)) }
+
+pure_ds <- make_ds(in_cohort(my_data), "strain", "group", c("C57", "CD1"), c("CTRL", "DOX"), config$palettes$pure, "C57_CD1")
 datasets <- switch(mode,
                    full     = list(pure = pure_ds,
-                                   F2 = make_ds(my_data, "strain", "group", c("F2mC57", "F2mCD1"), c("CTRL", "DOX"), config$palettes$F2, "F2mC57_F2mCD1")),
+                                   F2 = make_ds(in_cohort(my_data), "strain", "group", c("F2mC57", "F2mCD1"), c("CTRL", "DOX"), config$palettes$F2, "F2mC57_F2mCD1")),
                    F2joined = list(pure = pure_ds,
-                                   F2 = make_ds(filter(my_data, strain %in% c("F2mC57", "F2mCD1")) %>% mutate(line = "F2"), "line", "group", "F2",
+                                   F2 = make_ds(filter(in_cohort(my_data), strain %in% c("F2mC57", "F2mCD1")) %>% mutate(line = "F2"), "line", "group", "F2",
                                                 c("CTRL", "DOX"), config$palettes$F2joined, "F2joined", merge_check = TRUE)),
                    snparray = list(F2 = make_ds(data_snp, "strain", "group_snp_array", c("F2mC57", "F2mCD1"), c("long", "short"),
                                                 config$palettes$snparray, "F2mC57_F2mCD1_survival", f_labels = c("strain", "survival"))),

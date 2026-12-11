@@ -90,3 +90,59 @@ write.xlsx(list(Heritability = res,
                 Power_grid = reshape(pw, idvar = "n", timevar = "qtl_var", direction = "wide"),
                 Min_detectable_QTL = mdq),
            file.path(DIR_RESULTS, "heritability_screening.xlsx"), overwrite = TRUE)
+# Table 1 ----
+# Needs only `res`: run from here if the screening is already in memory.
+tab_rows <- data.frame(
+  trait  = c("long", "status", "log_time", "weight_dose_1", "delta_weight_dose_2",
+             "delta_weight_dose_3", "delta_weight_dose_3", "delta_weight_dose_4", "delta_weight_dose_5"),
+  subset = c(rep("all", 6), "reached_dose4", "all", "all"),
+  label  = c("Survival group, long vs short", "Death during follow-up", "Log survival time",
+             "Body weight at first dose", "Weight change, dose 2", "Weight change, dose 3",
+             "Weight change, dose 3, animals reaching dose 4", "Weight change, dose 4", "Weight change, dose 5"),
+  stringsAsFactors = FALSE)
+
+num3  <- function(x) formatC(x, format = "f", digits = 3)
+fmt_p <- function(p) ifelse(p < 0.001, formatC(p, format = "e", digits = 0), formatC(p, format = "f", digits = 3))
+
+b <- res[res$model == "base", ]
+i <- match(paste(tab_rows$trait, tab_rows$subset), paste(b$trait, b$subset))
+table1 <- data.frame(
+  Trait            = tab_rows$label,
+  n                = b$n[i],
+  `h2`             = num3(b$h2[i]),
+  `95% CI`         = paste(num3(b$ci_low[i]), "-", num3(b$ci_high[i])),
+  `p`              = fmt_p(b$p_lrt[i]),
+  `h2 (liability)` = ifelse(is.na(b$h2_liability[i]), "", num3(b$h2_liability[i])),
+  check.names = FALSE, stringsAsFactors = FALSE)
+
+write.xlsx(table1, file.path(DIR_RESULTS, "Table_Heritability.xlsx"), overwrite = TRUE)
+
+# Annex tables ----
+# Need `res`, `pw` and `mdq`: run from here if the screening is already in memory.
+model_labels <- c(base = "Base", base_int = "Normal scores", base_bw = "Base + body weight",
+                  base_bw_line = "Base + body weight + line")
+
+k <- match(paste(res$trait, res$subset), paste(tab_rows$trait, tab_rows$subset))
+table_models <- data.frame(
+  Trait    = tab_rows$label[k],
+  Model    = unname(model_labels[res$model]),
+  n        = as.integer(res$n),
+  `h2`     = num3(res$h2),
+  `95% CI` = paste(num3(res$ci_low), "-", num3(res$ci_high)),
+  `p`      = fmt_p(res$p_lrt),
+  check.names = FALSE, stringsAsFactors = FALSE)[!is.na(k), ]
+table_models <- table_models[order(match(table_models$Trait, tab_rows$label),
+                                   match(table_models$Model, model_labels)), ]
+
+table_power <- data.frame(
+  n = as.integer(mdq$n),
+  `Power, 5%`   = num3(pw$power[match(paste(mdq$n, 0.05),  paste(pw$n, pw$qtl_var))]),
+  `Power, 7.5%` = num3(pw$power[match(paste(mdq$n, 0.075), paste(pw$n, pw$qtl_var))]),
+  `Power, 10%`  = num3(pw$power[match(paste(mdq$n, 0.10),  paste(pw$n, pw$qtl_var))]),
+  `Power, 15%`  = num3(pw$power[match(paste(mdq$n, 0.15),  paste(pw$n, pw$qtl_var))]),
+  `Power, 20%`  = num3(pw$power[match(paste(mdq$n, 0.20),  paste(pw$n, pw$qtl_var))]),
+  `Minimum detectable at 80% power` = num3(mdq$min_qtl_var_80pct),
+  check.names = FALSE, stringsAsFactors = FALSE)
+
+write.xlsx(table_models, file.path(DIR_RESULTS, "Table_Heritability_Models.xlsx"), overwrite = TRUE)
+write.xlsx(table_power, file.path(DIR_RESULTS, "Table_Power.xlsx"), overwrite = TRUE)

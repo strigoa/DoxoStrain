@@ -18,7 +18,7 @@ MIN_MAF_STRAIN <- 0.05
 MAX_ABS_BETA   <- 10
 TOP_P          <- 1e-4
 N_PERM         <- 1000
-FORCE_SCAN     <- TRUE
+FORCE_SCAN     <- FALSE
 
 PATH_GWAS <- file.path(DIR_RESULTS, "GWAS_Coxme_GRM_Results_Raw.rds")
 

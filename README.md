@@ -1,11 +1,11 @@
 # DoxoStrain
 
 Genetic mapping of doxorubicin-induced mortality in an F2 mouse intercross between the inbred strain
-C57BL/6JOlaHsd (C57) and the outbred stock Hsd:ICR (CD-1), split into two F2 lines that differ in the
+C57BL/6JOlaHsd (C57) and the outbred stock Hsd:ICR (CD1), split into two F2 lines that differ in the
 origin of their mitochondrial DNA (F2mC57 and F2mCD1).
 
 This repository holds the analysis code for the master's thesis *Genome-wide association mapping of
-doxorubicin-induced mortality in an F2 mouse intercross identifies a candidate mito-nuclear interacting
+doxorubicin-induced mortality in an F2 mouse intercross identifies a candidate mitonuclear interaction
 locus on chromosome 2*. The phenotyping scripts and scripts `00` to `12` of the GWAS pipeline reproduce
 every analysis reported in the thesis; scripts `13` to `18` are later analyses that are not part of it.
 
@@ -51,6 +51,7 @@ downloaded from their original sources.
 | `GSE209815_Cd1_*.vcf` | GEO, accession GSE209815 | 10, 17, 18 |
 | `Mus_musculus_expr_advanced.tsv.gz` | Bgee | 10, 17 |
 | `Mouse.MitoCarta3.0.xls` | Broad Institute | 12 |
+| `AIC_genes_Fonoudi2024.xlsx` | Fonoudi et al. 2024, JACC CardioOncol, supplementary table of anthracycline cardiotoxicity genes | 12 |
 | STRING mouse network v12.0 | STRING | 17 |
 
 `find_file()` locates these by pattern under `data_external/`, so the folder layout inside it is free.
@@ -62,10 +63,10 @@ Run first: the GWAS pipeline consumes the phenotype table written by `doxostrain
 | Script | What it does |
 | --- | --- |
 | `doxostrain_phenotypes.R` | Reads the phenotype database, derives weight deltas, organ ratios and echocardiographic indices, compares groups for every recorded parameter and exports figures, statistics and a slide deck. Four modes selected at the top of the script: `full` (parental strains and F2 lines), `F2joined`, `snparray` (long versus short survivors) and `carrier` (by genotype at the lead marker). Run `full` first: it writes the phenotype table that everything else reads, including a copy into the GWAS project |
-| `survival_curves.R` | Kaplan-Meier curves of the parental strains and the F2 lines, median survival times and pairwise log-rank tests. Every figure is written twice, for the first ten experimental batches (the thesis cohort) and for the full cohort |
+| `survival_curves.R` | Kaplan-Meier curves of the parental strains and the F2 lines, median survival times and pairwise log-rank tests. Every figure is written twice, for the first ten experimental cohorts (the thesis population) and for the full cohort |
 | `doxostrain_longitudinal.R` | Longitudinal trajectories of body weight and cardiac function, with mixed models |
-| `doxostrain_correlations.R` | Within-batch correlation matrices between recorded parameters, and Cox models of survival per standard deviation |
-| `select_animals_for_genotyping.R` | Selection of the extreme survivors within each batch and line, which defines the animals sent for genotyping |
+| `doxostrain_correlations.R` | Within-cohort correlation matrices between recorded parameters, and Cox models of survival per standard deviation |
+| `select_animals_for_genotyping.R` | Selection of the extreme survivors within each cohort and line, which defines the animals sent for genotyping |
 | `outlier_check.R` | Interactive inspection of an extreme value: Rosner test, z-scores within group and full profile of the animal. Prints to the console and writes nothing |
 | `package_versions.R` | Collects the versions of every package loaded anywhere in the repository |
 
@@ -85,7 +86,7 @@ Run in order. Each script reads the outputs of earlier ones.
 | 07 | `manhattan_qq_plots` | Manhattan and Q-Q plots, genomic inflation and per-locus diagnostics |
 | 08 | `locus_zoom` | Definition of the associated locus and regional association plot |
 | 09 | `km_top_locus_carrier` | Survival by carrier status at the lead marker |
-| 10 | `cd1_variants_locus` | CD-1 sequence variation, functional annotation and tissue expression at the locus |
+| 10 | `cd1_variants_locus` | CD1 sequence variation, functional annotation and tissue expression at the locus |
 | 11 | `polygenic_prediction` | Genomic prediction of survival with cross-validation |
 | 12 | `gene_set_enrichment` | Competitive gene-set enrichment |
 

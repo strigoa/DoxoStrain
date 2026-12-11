@@ -126,3 +126,17 @@ write.xlsx(list(Gene_Summary = gs,
                                     n_protein_coding_genes = nrow(gene_info), vcf_files = paste(basename(VCF_FILES), collapse = "; "),
                                     bgee_file = basename(PATH_BGEE))),
            file.path(DIR_RESULTS, "CD1_Variants_chr2_Locus.xlsx"), overwrite = TRUE)
+# 5. Table 3 ----
+fmt_p <- function(p) fifelse(is.na(p), "", fifelse(p < 0.001, formatC(p, format = "e", digits = 1), formatC(p, format = "f", digits = 3)))
+splice <- unique(var_tab[LOCATION == "spliceSite", .(GENEID, splice_changes = sprintf("splice site (%s)", sub(" in CD-1", "", cd1_status)))])
+t3 <- merge(gs, splice, by = "GENEID", all.x = TRUE)[in_core_block | protein_altering | !is.na(splice_changes)]
+t3[, changes := sub("^; ", "", trimws(paste0(fifelse(is.na(protein_changes), "", protein_changes),
+                                             fifelse(is.na(splice_changes), "", paste0("; ", splice_changes)))))]
+setorder(t3, -in_core_block, min_p_int, na.last = TRUE)
+write.xlsx(t3[, .(Gene = gene_name,
+                  `Position (Mb)` = sprintf("%.2f-%.2f", start / 1e6, end / 1e6),
+                  `Core block` = fifelse(in_core_block, "Yes", "No"),
+                  `Array markers` = fifelse(is.na(n_array_snps), 0L, as.integer(n_array_snps)),
+                  `Lowest interaction p` = fmt_p(min_p_int),
+                  `Protein-altering and splice variants` = changes)],
+           file.path(DIR_RESULTS, "Table_CD1_Candidate_Genes.xlsx"), overwrite = TRUE)

@@ -75,3 +75,19 @@ fig_table <- as_ggplot(tableGrob(top10, rows = NULL, theme = tab_theme)) +
         plot.subtitle = element_text(size = 8.5, color = "gray30", margin = margin(b = 12)),
         plot.margin = margin(10, 10, 10, 10))
 ggsave(file.path(DIR_OUT_FIG, "Figure_Null_Models_Summary.tiff"), fig_table, width = 12, height = 4.6, dpi = 300, compression = "lzw")
+# 4. Table 2 ----
+# Needs only `results_df`: run from here if the ranking is already in memory.
+pretty_terms <- function(x) {
+  x <- sub("^Surv\\(time, status\\) ~ ", "", x)
+  x <- gsub("strain", "line", x)
+  x <- gsub("weeks_at_first_dox_dose", "age", x)
+  gsub("mouse_id", "GRM", x)
+}
+
+table2 <- results_df %>%
+  filter(!is.na(AIC)) %>%
+  head(10) %>%
+  transmute(Model = pretty_terms(Formula), k = as.integer(N_Params),
+            `Log-likelihood` = LogLik, AIC = AIC, `Delta AIC` = Delta_AIC)
+
+write.xlsx(table2, file.path(DIR_RESULTS, "Table_Null_Models.xlsx"), overwrite = TRUE)
