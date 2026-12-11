@@ -69,6 +69,7 @@ Run first: the GWAS pipeline consumes the phenotype table written by `doxostrain
 | `select_animals_for_genotyping.R` | Selection of the extreme survivors within each cohort and line, which defines the animals sent for genotyping |
 | `outlier_check.R` | Interactive inspection of an extreme value: Rosner test, z-scores within group and full profile of the animal. Prints to the console and writes nothing |
 | `package_versions.R` | Collects the versions of every package loaded anywhere in the repository |
+| `plantilla_16_9.pptx` | Blank 16:9 slide template used by `doxostrain_phenotypes.R` to build the slide decks |
 
 ## GWAS pipeline
 
